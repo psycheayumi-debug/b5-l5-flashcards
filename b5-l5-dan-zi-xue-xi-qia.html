@@ -1,0 +1,747 @@
+<!doctype html>
+<html lang="zh-Hant">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="dark" />
+    <link rel="icon" href="data:," />
+    <title>B5 L5 單字學習卡</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Lexend:wght@600;800&family=Noto+Sans+TC:wght@500;700;900&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      :root {
+        --bg: #000000;
+        --panel: #12161d;
+        --panel-2: #1a2029;
+        --line: #2b3442;
+        --text: #ffffff;
+        --muted: #aeb9c6;
+        --accent: #38bdf8;
+        --accent-ink: #06222f;
+        --amber: #fbbf24;
+        --good: #34d399;
+        --good-bg: #0c2b21;
+        --bad: #fb7185;
+        --bad-bg: #33131b;
+        --radius: 18px;
+      }
+      * { box-sizing: border-box; }
+      html { -webkit-text-size-adjust: 100%; }
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--text);
+        font-family: "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", system-ui, sans-serif;
+        font-weight: 700;
+        padding-bottom: max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px));
+      }
+      button { font: inherit; cursor: pointer; min-height: 2.75rem; }
+      button:focus-visible { outline: 3px solid var(--amber); outline-offset: 2px; }
+      .wrap { max-width: 920px; margin: 0 auto; padding: 18px 16px 40px; }
+
+      /* ---------- status bar ---------- */
+      .topbar {
+        display: flex; align-items: center; justify-content: space-between;
+        gap: 12px; flex-wrap: wrap; margin-bottom: 14px;
+      }
+      .lesson { font-size: 1.05rem; font-weight: 900; letter-spacing: .02em; }
+      .lesson .sub { color: var(--muted); font-size: .92rem; font-weight: 700; margin-left: 8px; }
+      .restart {
+        background: transparent; color: var(--muted);
+        border: 2px solid var(--line); border-radius: 999px;
+        padding: 6px 16px; font-size: .92rem; font-weight: 700;
+      }
+      .restart.armed { color: #000; background: var(--amber); border-color: var(--amber); }
+
+      .status {
+        display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px;
+        margin-bottom: 12px;
+      }
+      .stat {
+        background: var(--panel); border: 1.5px solid var(--line);
+        border-radius: 14px; padding: 10px 12px; text-align: center;
+      }
+      .stat .label { color: var(--muted); font-size: .82rem; font-weight: 700; }
+      .stat .value { font-size: 1.35rem; font-weight: 900; line-height: 1.25; }
+      .stat .value small { font-size: .85rem; color: var(--muted); font-weight: 700; }
+
+      .progress-row { display: flex; align-items: center; gap: 12px; margin-bottom: 16px; }
+      .progress-track {
+        flex: 1; height: 14px; border-radius: 999px;
+        background: var(--panel-2); border: 1.5px solid var(--line); overflow: hidden;
+      }
+      .progress-fill {
+        height: 100%; width: 0%; background: var(--accent);
+        border-radius: 999px; transition: width .45s ease;
+      }
+      .progress-text { color: var(--muted); font-size: .92rem; white-space: nowrap; }
+      .progress-text b { color: var(--text); }
+
+      .group-pills { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 16px; }
+      .pill {
+        border: 2px solid var(--line); border-radius: 999px; padding: 5px 14px;
+        color: var(--muted); font-size: .92rem; background: var(--panel);
+      }
+      .pill.current { border-color: var(--accent); color: var(--text); background: #0b2a3a; }
+      .pill.done { border-color: var(--good); color: var(--good); }
+
+      /* ---------- question card ---------- */
+      .card {
+        background: var(--panel); border: 1.5px solid var(--line);
+        border-radius: var(--radius); padding: 26px 22px 22px;
+      }
+      .word-row {
+        display: flex; align-items: center; justify-content: center;
+        gap: 16px; flex-wrap: wrap; text-align: center;
+      }
+      .word {
+        font-family: "Lexend", "Noto Sans TC", sans-serif;
+        font-size: clamp(2.6rem, 9vw, 4.2rem); font-weight: 800;
+        letter-spacing: .01em; line-height: 1.1; word-break: break-word;
+      }
+      .pos {
+        color: var(--amber); border: 2px solid var(--amber);
+        border-radius: 999px; padding: 3px 14px;
+        font-size: 1.05rem; font-weight: 900; white-space: nowrap;
+      }
+      .speak {
+        display: inline-flex; align-items: center; gap: 8px;
+        background: var(--panel-2); color: var(--text);
+        border: 2px solid var(--line); border-radius: 999px;
+        padding: 8px 18px; font-size: 1rem; font-weight: 900;
+      }
+      .speak:hover { border-color: var(--accent); }
+      .speak svg { width: 22px; height: 22px; flex: none; }
+      .speak-note { text-align: center; color: var(--muted); font-size: .88rem; margin-top: 8px; }
+      .prompt { text-align: center; color: var(--muted); margin: 14px 0 18px; font-size: 1rem; }
+
+      .options { display: grid; grid-template-columns: 1fr; gap: 12px; }
+      @media (min-width: 640px) { .options { grid-template-columns: 1fr 1fr; } }
+      .option {
+        display: flex; align-items: center; gap: 14px; text-align: left;
+        background: var(--panel-2); color: var(--text);
+        border: 2.5px solid var(--line); border-radius: 14px;
+        padding: 16px 18px; font-size: 1.3rem; font-weight: 900;
+        min-height: 4.25rem; width: 100%;
+      }
+      .option:hover:not(:disabled) { border-color: var(--accent); }
+      .option .num {
+        flex: none; width: 34px; height: 34px; border-radius: 50%;
+        display: grid; place-items: center;
+        background: #000; border: 2px solid var(--line);
+        font-size: 1rem; color: var(--muted);
+      }
+      .option:disabled { cursor: default; opacity: 1; }
+      .option.is-correct { background: var(--good-bg); border-color: var(--good); }
+      .option.is-correct .num { border-color: var(--good); color: var(--good); }
+      .option.is-wrong { background: var(--bad-bg); border-color: var(--bad); }
+      .option.is-wrong .num { border-color: var(--bad); color: var(--bad); }
+      .option .mark { margin-left: auto; font-size: 1.4rem; flex: none; }
+      .option.is-correct .mark { color: var(--good); }
+      .option.is-wrong .mark { color: var(--bad); }
+
+      .feedback {
+        margin-top: 18px; border-radius: 14px; padding: 16px 18px;
+        font-size: 1.15rem; font-weight: 900; display: none;
+      }
+      .feedback.show { display: block; }
+      .feedback.good { background: var(--good-bg); border: 2px solid var(--good); }
+      .feedback.bad { background: var(--bad-bg); border: 2px solid var(--bad); }
+      .feedback .answer-line { margin-top: 4px; font-size: 1.05rem; }
+      .feedback .answer-line .en { font-family: "Lexend", sans-serif; }
+      .feedback .answer-line .p { color: var(--amber); }
+
+      .next-btn {
+        display: none; width: 100%; margin-top: 14px;
+        background: var(--accent); color: var(--accent-ink);
+        border: none; border-radius: 14px; padding: 16px;
+        font-size: 1.3rem; font-weight: 900; min-height: 4rem;
+      }
+      .next-btn.show { display: block; }
+      .key-hint { text-align: center; color: var(--muted); font-size: .88rem; margin-top: 14px; }
+
+      /* ---------- per-word chips ---------- */
+      .chips-panel { margin-top: 18px; }
+      .chips-title { color: var(--muted); font-size: .95rem; margin-bottom: 10px; }
+      .chips { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 10px; }
+      .chip {
+        background: var(--panel); border: 1.5px solid var(--line);
+        border-radius: 12px; padding: 10px 12px;
+        display: flex; flex-direction: column; align-items: flex-start; gap: 6px;
+      }
+      .chip .en { font-family: "Lexend", sans-serif; font-weight: 800; font-size: 1.02rem; word-break: break-word; }
+      .chip.current { border-color: var(--amber); }
+      .chip.done { border-color: var(--good); }
+      .chip.done .en { color: var(--good); }
+      .dots { display: inline-flex; gap: 5px; flex: none; }
+      .dot { width: 13px; height: 13px; border-radius: 50%; border: 2px solid var(--muted); }
+      .dot.filled { background: var(--good); border-color: var(--good); }
+
+      /* ---------- interstitial / finish ---------- */
+      .panel-screen {
+        background: var(--panel); border: 1.5px solid var(--line);
+        border-radius: var(--radius); padding: 34px 22px; text-align: center;
+      }
+      .panel-screen h2 { margin: 0 0 10px; font-size: 2rem; font-weight: 900; }
+      .panel-screen p { color: var(--muted); margin: 0 0 22px; font-size: 1.05rem; line-height: 1.7; }
+      .big-btn {
+        background: var(--accent); color: var(--accent-ink); border: none;
+        border-radius: 14px; padding: 16px 34px;
+        font-size: 1.3rem; font-weight: 900; min-height: 4rem;
+      }
+      .hidden { display: none !important; }
+
+      .result-stats {
+        display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; margin-bottom: 22px;
+      }
+      @media (min-width: 640px) { .result-stats { grid-template-columns: repeat(4, 1fr); } }
+      .result-stat {
+        background: var(--panel-2); border: 1.5px solid var(--line);
+        border-radius: 14px; padding: 16px 10px;
+      }
+      .result-stat .label { color: var(--muted); font-size: .9rem; }
+      .result-stat .value { font-size: 2rem; font-weight: 900; line-height: 1.3; }
+      .result-stat .value.good { color: var(--good); }
+      .result-stat .value.bad { color: var(--bad); }
+      .result-stat .value.accent { color: var(--accent); }
+
+      .review-title { text-align: left; font-size: 1.2rem; font-weight: 900; margin: 6px 0 4px; }
+      .review-note { text-align: left; color: var(--muted); font-size: .9rem; margin: 0 0 12px; }
+      .review { display: flex; flex-direction: column; gap: 8px; margin-bottom: 24px; text-align: left; }
+      .review-row {
+        display: grid; grid-template-columns: 1.2fr 1fr auto; gap: 6px 14px; align-items: center;
+        background: var(--panel-2); border: 1.5px solid var(--line);
+        border-radius: 12px; padding: 12px 16px;
+      }
+      .review-row .en { font-family: "Lexend", sans-serif; font-weight: 800; font-size: 1.15rem; }
+      .review-row .p { color: var(--amber); font-size: .95rem; margin-left: 8px; }
+      .review-row .zh { font-size: 1.1rem; font-weight: 900; }
+      .review-row .counts { font-size: .98rem; white-space: nowrap; color: var(--muted); }
+      .review-row .counts .c { color: var(--good); }
+      .review-row .counts .w { color: var(--bad); }
+      @media (max-width: 560px) {
+        .review-row { grid-template-columns: 1fr auto; }
+        .review-row .zh { grid-column: 1; }
+        .review-row .counts { grid-row: 1 / span 2; grid-column: 2; }
+        .status { grid-template-columns: repeat(2, 1fr); }
+        .card { padding: 22px 14px 18px; }
+        .chip { flex-direction: column; align-items: flex-start; gap: 6px; }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .progress-fill { transition: none; }
+      }
+    </style>
+  </head>
+  <body>
+    <main class="wrap">
+      <div class="topbar">
+        <div class="lesson">B5 Lesson 5<span class="sub">Words · 19 個單字</span></div>
+        <button class="restart" id="restartBtn" type="button">重新開始</button>
+      </div>
+
+      <section class="status" aria-label="測驗狀態">
+        <div class="stat"><div class="label">組別</div><div class="value" id="statGroup">–</div></div>
+        <div class="stat"><div class="label">題號</div><div class="value" id="statQuestion">–</div></div>
+        <div class="stat"><div class="label">已完成單字</div><div class="value" id="statDone">–</div></div>
+        <div class="stat"><div class="label">目前答對率</div><div class="value" id="statAccuracy">–</div></div>
+      </section>
+
+      <div class="progress-row">
+        <div class="progress-track" role="progressbar" id="progressBar"
+             aria-label="整體進度" aria-valuemin="0" aria-valuemax="57" aria-valuenow="0">
+          <div class="progress-fill" id="progressFill"></div>
+        </div>
+        <div class="progress-text" id="progressText"></div>
+      </div>
+
+      <div class="group-pills" id="groupPills" aria-label="分組進度"></div>
+
+      <!-- question -->
+      <section class="card" id="quizCard">
+        <div class="word-row">
+          <div class="word" id="wordText" tabindex="-1">–</div>
+          <div class="pos" id="posText">–</div>
+          <button class="speak" id="speakBtn" type="button" aria-label="聽發音">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"
+                 stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M11 5 6 9H3v6h3l5 4z" fill="currentColor" stroke="none"></path>
+              <path d="M15.5 8.5a5 5 0 0 1 0 7"></path>
+              <path d="M18.4 5.6a9 9 0 0 1 0 12.8"></path>
+            </svg>
+            聽發音
+          </button>
+        </div>
+        <div class="speak-note hidden" id="speakNote">此裝置不支援發音朗讀，不影響作答。</div>
+        <p class="prompt">這個單字的意思是？</p>
+        <div class="options" id="options"></div>
+        <div class="feedback" id="feedback" aria-live="polite"></div>
+        <button class="next-btn" id="nextBtn" type="button">下一題</button>
+        <div class="key-hint">鍵盤：按 1–4 作答，Enter 下一題</div>
+      </section>
+
+      <!-- group complete -->
+      <section class="panel-screen hidden" id="groupDoneScreen">
+        <h2 id="groupDoneTitle">這一組完成了</h2>
+        <p id="groupDoneText"></p>
+        <button class="big-btn" id="startGroupBtn" type="button">開始下一組</button>
+        <div class="key-hint">按 Enter 也可以開始</div>
+      </section>
+
+      <!-- finish -->
+      <section class="panel-screen hidden" id="finishScreen">
+        <h2>全部完成</h2>
+        <p>19 個單字都答對滿 3 次了。</p>
+        <div class="result-stats">
+          <div class="result-stat"><div class="label">總題數</div><div class="value" id="resTotal">–</div></div>
+          <div class="result-stat"><div class="label">答對率</div><div class="value accent" id="resAccuracy">–</div></div>
+          <div class="result-stat"><div class="label">答對次數</div><div class="value good" id="resCorrect">–</div></div>
+          <div class="result-stat"><div class="label">答錯次數</div><div class="value bad" id="resWrong">–</div></div>
+        </div>
+        <div class="review-title">複習表</div>
+        <p class="review-note">依答錯次數由多到少排列，錯得多的先複習。</p>
+        <div class="review" id="reviewList"></div>
+        <button class="big-btn" id="againBtn" type="button">再練一次（重新分組）</button>
+      </section>
+
+      <!-- per-word correct counts, current group -->
+      <section class="chips-panel" id="chipsPanel">
+        <div class="chips-title" id="chipsTitle">本組每字答對次數（滿 3 次完成）</div>
+        <div class="chips" id="chips"></div>
+      </section>
+    </main>
+
+    <script>
+      "use strict";
+
+      /* B5 Lesson 5 — Words (19), verbatim from the textbook list. */
+      var WORDS = [
+        { en: "charm",        pos: "n. [C, U]",     zh: "小飾物；魅力" },
+        { en: "trend",        pos: "n. [C]",        zh: "趨勢" },
+        { en: "raise",        pos: "vt.",           zh: "提出" },
+        { en: "comfort",      pos: "n. [U]",        zh: "安慰；舒適" },
+        { en: "nowadays",     pos: "adv.",          zh: "現今" },
+        { en: "considerable", pos: "adj.",          zh: "相當多的" },
+        { en: "stress",       pos: "n. [U]",        zh: "壓力" },
+        { en: "companion",    pos: "n. [C]",        zh: "夥伴" },
+        { en: "relief",       pos: "n. [U]",        zh: "解脫；舒緩" },
+        { en: "hardship",     pos: "n. [C, U]",     zh: "困難" },
+        { en: "discuss",      pos: "vt.",           zh: "討論" },
+        { en: "individual",   pos: "n. [C] / adj.", zh: "個人；個別的" },
+        { en: "major",        pos: "adj.",          zh: "主要的" },
+        { en: "influence",    pos: "n. [U, C] / vt.", zh: "影響力；影響" },
+        { en: "sharply",      pos: "adv.",          zh: "急劇地" },
+        { en: "playful",      pos: "adj.",          zh: "有趣的" },
+        { en: "fashion",      pos: "n. [U, C]",     zh: "時尚；流行款式" },
+        { en: "ease",         pos: "vt. vi.",       zh: "緩解；減輕" },
+        { en: "conversation", pos: "n. [C]",        zh: "談話" }
+      ];
+      var GROUP_SIZES = [6, 6, 7]; /* 19 words: last group takes 7 so every group can offer 3 distractors */
+      var TARGET = 3;              /* correct answers needed per word */
+      var TOTAL_POINTS = WORDS.length * TARGET;
+
+      var state = null;
+
+      function shuffle(arr) {
+        var a = arr.slice();
+        for (var i = a.length - 1; i > 0; i--) {
+          var j = Math.floor(Math.random() * (i + 1));
+          var t = a[i]; a[i] = a[j]; a[j] = t;
+        }
+        return a;
+      }
+      function randInt(min, max) { /* inclusive */
+        return min + Math.floor(Math.random() * (max - min + 1));
+      }
+      function $(id) { return document.getElementById(id); }
+
+      function newGame() {
+        var order = shuffle(WORDS.map(function (_, i) { return i; }));
+        var groups = [], at = 0;
+        GROUP_SIZES.forEach(function (size) {
+          groups.push(order.slice(at, at + size));
+          at += size;
+        });
+        state = {
+          groups: groups,
+          groupIndex: 0,
+          queue: shuffle(groups[0]),   /* upcoming word indices in this group */
+          current: null,               /* word index being asked */
+          options: [],                 /* word indices for the 4 choices */
+          answered: false,
+          phase: "quiz",               /* quiz | groupDone | finished */
+          questionNo: 0,               /* number of the question on screen */
+          answeredCount: 0,
+          correctTotal: 0,
+          wrongTotal: 0,
+          correct: WORDS.map(function () { return 0; }),
+          wrong: WORDS.map(function () { return 0; }),
+          lastSignature: WORDS.map(function () { return ""; })
+        };
+        $("quizCard").classList.remove("hidden");
+        $("chipsPanel").classList.remove("hidden");
+        $("groupDoneScreen").classList.add("hidden");
+        $("finishScreen").classList.add("hidden");
+        nextQuestion();
+      }
+
+      function groupWords() { return state.groups[state.groupIndex]; }
+      function groupComplete() {
+        return groupWords().every(function (i) { return state.correct[i] >= TARGET; });
+      }
+      function doneWordCount() {
+        return state.correct.filter(function (c) { return c >= TARGET; }).length;
+      }
+      function pointsEarned() {
+        return state.correct.reduce(function (s, c) { return s + Math.min(c, TARGET); }, 0);
+      }
+
+      function buildOptions(wordIdx) {
+        var others = groupWords().filter(function (i) { return i !== wordIdx; });
+        var options = null, signature = "";
+        for (var attempt = 0; attempt < 40; attempt++) {
+          var distractors = shuffle(others).slice(0, 3);
+          options = shuffle([wordIdx].concat(distractors));
+          signature = options.join(",");
+          if (signature !== state.lastSignature[wordIdx]) break;
+        }
+        state.lastSignature[wordIdx] = signature;
+        return options;
+      }
+
+      function nextQuestion() {
+        state.current = state.queue.shift();
+        state.options = buildOptions(state.current);
+        state.answered = false;
+        state.questionNo = state.answeredCount + 1;
+        renderQuestion();
+        renderStatus();
+        renderChips();
+      }
+
+      function answer(choicePos) {
+        if (state.phase !== "quiz" || state.answered) return;
+        state.answered = true;
+        state.answeredCount++;
+        var wordIdx = state.current;
+        var chosen = state.options[choicePos];
+        var isCorrect = chosen === wordIdx;
+
+        if (isCorrect) {
+          state.correct[wordIdx]++;
+          state.correctTotal++;
+          if (state.correct[wordIdx] < TARGET) {
+            /* repeat later in the cycle, spaced a few questions out */
+            var minPos = Math.min(3, state.queue.length);
+            var pos = randInt(minPos, state.queue.length);
+            state.queue.splice(pos, 0, wordIdx);
+          }
+        } else {
+          state.wrong[wordIdx]++;
+          state.wrongTotal++;
+          /* reappear as the 3rd question from now (2 questions in between);
+             near the end of a group there may not be 2 questions left to
+             space it with, so it goes as late as the queue allows. */
+          var insertAt = Math.min(2, state.queue.length);
+          state.queue.splice(insertAt, 0, wordIdx);
+          state.retryIn = insertAt + 1; /* questions from now until it reappears */
+        }
+
+        renderAnswer(choicePos, isCorrect);
+        renderStatus();
+        renderChips();
+        $("nextBtn").focus();
+      }
+
+      function advance() {
+        if (state.phase === "groupDone") { startNextGroup(); return; }
+        if (state.phase !== "quiz" || !state.answered) return;
+        if (groupComplete()) {
+          if (state.groupIndex >= state.groups.length - 1) {
+            finish();
+          } else {
+            showGroupDone();
+          }
+        } else {
+          nextQuestion();
+          $("wordText").focus({ preventScroll: true });
+        }
+      }
+
+      function showGroupDone() {
+        state.phase = "groupDone";
+        var nextSize = state.groups[state.groupIndex + 1].length;
+        $("groupDoneTitle").textContent = "第 " + (state.groupIndex + 1) + " 組完成了";
+        $("groupDoneText").textContent =
+          "這一組的單字都答對滿 3 次。下一組是第 " + (state.groupIndex + 2) +
+          " 組，共 " + nextSize + " 個單字，一樣每字要答對 3 次。";
+        $("startGroupBtn").textContent = "開始第 " + (state.groupIndex + 2) + " 組";
+        $("quizCard").classList.add("hidden");
+        $("groupDoneScreen").classList.remove("hidden");
+        renderStatus();
+        renderChips();
+        $("startGroupBtn").focus();
+      }
+
+      function startNextGroup() {
+        state.groupIndex++;
+        state.phase = "quiz";
+        state.queue = shuffle(groupWords());
+        $("groupDoneScreen").classList.add("hidden");
+        $("quizCard").classList.remove("hidden");
+        nextQuestion();
+        $("wordText").focus({ preventScroll: true });
+      }
+
+      function finish() {
+        state.phase = "finished";
+        $("quizCard").classList.add("hidden");
+        $("chipsPanel").classList.add("hidden");
+        $("finishScreen").classList.remove("hidden");
+        $("resTotal").textContent = state.answeredCount;
+        $("resAccuracy").textContent =
+          Math.round((state.correctTotal / state.answeredCount) * 100) + "%";
+        $("resCorrect").textContent = state.correctTotal;
+        $("resWrong").textContent = state.wrongTotal;
+
+        var order = WORDS.map(function (_, i) { return i; }).sort(function (a, b) {
+          return state.wrong[b] - state.wrong[a] || a - b;
+        });
+        var list = $("reviewList");
+        list.innerHTML = "";
+        order.forEach(function (i) {
+          var row = document.createElement("div");
+          row.className = "review-row";
+          var left = document.createElement("div");
+          var en = document.createElement("span"); en.className = "en"; en.textContent = WORDS[i].en;
+          var p = document.createElement("span"); p.className = "p"; p.textContent = WORDS[i].pos;
+          left.appendChild(en); left.appendChild(p);
+          var zh = document.createElement("div"); zh.className = "zh"; zh.textContent = WORDS[i].zh;
+          var counts = document.createElement("div"); counts.className = "counts";
+          var c = document.createElement("span"); c.className = "c";
+          c.textContent = "答對 " + state.correct[i];
+          var w = document.createElement("span"); w.className = "w";
+          w.textContent = "答錯 " + state.wrong[i];
+          counts.appendChild(c);
+          counts.appendChild(document.createTextNode(" · "));
+          counts.appendChild(w);
+          row.appendChild(left); row.appendChild(zh); row.appendChild(counts);
+          list.appendChild(row);
+        });
+        renderStatus();
+        window.scrollTo({ top: 0 });
+      }
+
+      /* ---------- rendering ---------- */
+
+      function renderStatus() {
+        $("statGroup").innerHTML = "";
+        $("statGroup").appendChild(document.createTextNode(String(state.groupIndex + 1)));
+        var gSmall = document.createElement("small");
+        gSmall.textContent = " / " + state.groups.length + " 組";
+        $("statGroup").appendChild(gSmall);
+
+        $("statQuestion").textContent =
+          state.phase === "finished" ? state.answeredCount : state.questionNo;
+
+        $("statDone").innerHTML = "";
+        $("statDone").appendChild(document.createTextNode(String(doneWordCount())));
+        var dSmall = document.createElement("small");
+        dSmall.textContent = " / " + WORDS.length + " 字";
+        $("statDone").appendChild(dSmall);
+
+        $("statAccuracy").textContent = state.answeredCount === 0
+          ? "–"
+          : Math.round((state.correctTotal / state.answeredCount) * 100) + "%";
+
+        var points = pointsEarned();
+        $("progressFill").style.width = (points / TOTAL_POINTS * 100) + "%";
+        $("progressBar").setAttribute("aria-valuenow", String(points));
+        $("progressText").innerHTML = "";
+        var b = document.createElement("b"); b.textContent = points + " / " + TOTAL_POINTS;
+        $("progressText").appendChild(b);
+        $("progressText").appendChild(document.createTextNode(" 次答對"));
+
+        var pills = $("groupPills");
+        pills.innerHTML = "";
+        state.groups.forEach(function (group, gi) {
+          var pill = document.createElement("span");
+          var done = group.every(function (i) { return state.correct[i] >= TARGET; });
+          pill.className = "pill" + (done ? " done" : gi === state.groupIndex && state.phase !== "finished" ? " current" : "");
+          pill.textContent = "第 " + (gi + 1) + " 組 · " + group.length + " 字" + (done ? " ✓" : "");
+          pills.appendChild(pill);
+        });
+      }
+
+      function renderChips() {
+        $("chipsTitle").textContent =
+          "第 " + (state.groupIndex + 1) + " 組每字答對次數（滿 3 次完成）";
+        var box = $("chips");
+        box.innerHTML = "";
+        groupWords().forEach(function (i) {
+          var chip = document.createElement("div");
+          chip.className = "chip" +
+            (state.correct[i] >= TARGET ? " done" : i === state.current && state.phase === "quiz" ? " current" : "");
+          var en = document.createElement("span");
+          en.className = "en";
+          en.textContent = WORDS[i].en;
+          var dots = document.createElement("span");
+          dots.className = "dots";
+          dots.setAttribute("aria-label", "答對 " + state.correct[i] + " 次");
+          for (var d = 0; d < TARGET; d++) {
+            var dot = document.createElement("span");
+            dot.className = "dot" + (d < state.correct[i] ? " filled" : "");
+            dots.appendChild(dot);
+          }
+          chip.appendChild(en);
+          chip.appendChild(dots);
+          box.appendChild(chip);
+        });
+      }
+
+      function renderQuestion() {
+        var word = WORDS[state.current];
+        $("wordText").textContent = word.en;
+        $("posText").textContent = word.pos;
+        $("feedback").className = "feedback";
+        $("feedback").innerHTML = "";
+        $("nextBtn").className = "next-btn";
+
+        var box = $("options");
+        box.innerHTML = "";
+        state.options.forEach(function (wordIdx, pos) {
+          var btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "option";
+          btn.setAttribute("aria-label", "選項 " + (pos + 1) + "：" + WORDS[wordIdx].zh);
+          var num = document.createElement("span");
+          num.className = "num"; num.textContent = String(pos + 1);
+          var zh = document.createElement("span");
+          zh.textContent = WORDS[wordIdx].zh;
+          var mark = document.createElement("span");
+          mark.className = "mark"; mark.setAttribute("aria-hidden", "true");
+          btn.appendChild(num); btn.appendChild(zh); btn.appendChild(mark);
+          btn.addEventListener("click", function () { answer(pos); });
+          box.appendChild(btn);
+        });
+      }
+
+      function renderAnswer(choicePos, isCorrect) {
+        var word = WORDS[state.current];
+        var buttons = $("options").children;
+        for (var i = 0; i < buttons.length; i++) {
+          buttons[i].disabled = true;
+          if (state.options[i] === state.current) {
+            buttons[i].classList.add("is-correct");
+            buttons[i].querySelector(".mark").textContent = "✓";
+          } else if (i === choicePos) {
+            buttons[i].classList.add("is-wrong");
+            buttons[i].querySelector(".mark").textContent = "✗";
+          }
+        }
+
+        var fb = $("feedback");
+        fb.className = "feedback show " + (isCorrect ? "good" : "bad");
+        fb.innerHTML = "";
+        var head = document.createElement("div");
+        if (isCorrect) {
+          head.textContent = state.correct[state.current] >= TARGET
+            ? "答對了，這個單字完成了 ✓"
+            : "答對了 ✓（這個單字已答對 " + state.correct[state.current] + " / " + TARGET + " 次）";
+        } else {
+          head.textContent = state.retryIn >= 3
+            ? "答錯了，這個單字接下去第 3 題會再出現一次。"
+            : "答錯了，這個單字很快會再出現一次。";
+        }
+        var line = document.createElement("div");
+        line.className = "answer-line";
+        line.appendChild(document.createTextNode("正確答案："));
+        var en = document.createElement("span"); en.className = "en"; en.textContent = word.en;
+        var p = document.createElement("span"); p.className = "p"; p.textContent = " " + word.pos + " ";
+        line.appendChild(en); line.appendChild(p);
+        line.appendChild(document.createTextNode("— " + word.zh));
+        fb.appendChild(head); fb.appendChild(line);
+
+        var next = $("nextBtn");
+        if (groupComplete()) {
+          next.textContent = state.groupIndex >= state.groups.length - 1
+            ? "看結果"
+            : "這一組完成，繼續";
+        } else {
+          next.textContent = "下一題";
+        }
+        next.className = "next-btn show";
+      }
+
+      /* ---------- pronunciation ---------- */
+      var speechOK = "speechSynthesis" in window && typeof SpeechSynthesisUtterance !== "undefined";
+      if (!speechOK) {
+        $("speakNote").classList.remove("hidden");
+        $("speakBtn").disabled = true;
+      }
+      function speak() {
+        if (!speechOK || state.current === null) return;
+        window.speechSynthesis.cancel();
+        var utter = new SpeechSynthesisUtterance(WORDS[state.current].en);
+        utter.lang = "en-US";
+        utter.rate = 0.85;
+        var voices = window.speechSynthesis.getVoices();
+        for (var i = 0; i < voices.length; i++) {
+          if (voices[i].lang && voices[i].lang.toLowerCase().indexOf("en-us") === 0) {
+            utter.voice = voices[i];
+            break;
+          }
+        }
+        window.speechSynthesis.speak(utter);
+      }
+      if (speechOK && window.speechSynthesis.onvoiceschanged !== undefined) {
+        window.speechSynthesis.onvoiceschanged = function () { /* warm up voice list */ };
+      }
+
+      /* ---------- events ---------- */
+      $("speakBtn").addEventListener("click", speak);
+      $("nextBtn").addEventListener("click", advance);
+      $("startGroupBtn").addEventListener("click", advance);
+      $("againBtn").addEventListener("click", newGame);
+
+      var restartTimer = null;
+      $("restartBtn").addEventListener("click", function () {
+        var btn = $("restartBtn");
+        if (btn.classList.contains("armed")) {
+          btn.classList.remove("armed");
+          btn.textContent = "重新開始";
+          clearTimeout(restartTimer);
+          newGame();
+        } else {
+          btn.classList.add("armed");
+          btn.textContent = "確定重新開始？";
+          clearTimeout(restartTimer);
+          restartTimer = setTimeout(function () {
+            btn.classList.remove("armed");
+            btn.textContent = "重新開始";
+          }, 3000);
+        }
+      });
+
+      document.addEventListener("keydown", function (e) {
+        if (e.metaKey || e.ctrlKey || e.altKey) return;
+        if (e.key >= "1" && e.key <= "4") {
+          if (state.phase === "quiz" && !state.answered) {
+            e.preventDefault();
+            answer(Number(e.key) - 1);
+          }
+        } else if (e.key === "Enter") {
+          if ((state.phase === "quiz" && state.answered) || state.phase === "groupDone") {
+            e.preventDefault();
+            advance();
+          }
+        }
+      });
+
+      newGame();
+    </script>
+  </body>
+</html>
